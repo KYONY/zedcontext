@@ -28,6 +28,10 @@ struct QuotaSegment {
     let remainingPct: Double    // 0…100
     let detail: String?         // optional extra (e.g. "0/1", reset time)
     var stale: Bool = false     // source file too old → render dimmed
+    // GitHub Models ("G") only — independently-colored Low/High tiers + restrictive.
+    var ghLow: Int? = nil
+    var ghHigh: Int? = nil
+    var ghSaturated: Bool? = nil
     var severity: Severity { stale ? .dim : .forRemaining(remainingPct) }
 }
 

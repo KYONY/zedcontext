@@ -71,7 +71,7 @@ final class QuotaReader {
             ?? JSONNum.double((mistralCaps["default"] as? [String: Any])?["tpmonth"])
             ?? 0
         guard cap > 0 else { return nil }
-        let pct = used * 100 / cap
+        let pct = floor(used * 100 / cap)   // integer division, matching the CLI
         return QuotaSegment(label: "MI", remainingPct: 100 - pct, detail: nil)
     }
 
@@ -87,7 +87,8 @@ final class QuotaReader {
         let saturated = (restr?["saturated_now"] as? Bool) ?? false
         // Worst of L/H drives the segment severity; detail carries the breakdown.
         let detail = "L:\(Int(lRemain))% H:\(Int(hRemain))% R:\(saturated ? "1/1" : "0/1")"
-        return QuotaSegment(label: "G", remainingPct: min(lRemain, hRemain), detail: detail)
+        return QuotaSegment(label: "G", remainingPct: min(lRemain, hRemain), detail: detail,
+                            ghLow: Int(lRemain), ghHigh: Int(hRemain), ghSaturated: saturated)
     }
 
     // MARK: Tavily — (limit - (plan_usage + delta)) / limit
@@ -105,7 +106,7 @@ final class QuotaReader {
         }
         guard used > 0, limit > 0 else { return nil }
         let remain = max(0, limit - used)
-        return QuotaSegment(label: "Tv", remainingPct: remain * 100 / limit, detail: nil)
+        return QuotaSegment(label: "Tv", remainingPct: floor(remain * 100 / limit), detail: nil)
     }
 
     // MARK: parse helpers

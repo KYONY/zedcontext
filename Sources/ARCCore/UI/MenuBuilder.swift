@@ -16,6 +16,13 @@ final class MenuBuilder {
     func build(_ snap: Snapshot) -> NSMenu {
         let menu = NSMenu()
 
+        // --- Full status line (exact mirror of the terminal) ---
+        let lineItem = NSMenuItem(title: "statusline", action: nil, keyEquivalent: "")
+        lineItem.attributedTitle = StatusLineRenderer.attributed(
+            snap, font: .monospacedSystemFont(ofSize: 12, weight: .regular))
+        menu.addItem(lineItem)
+        menu.addItem(.separator())
+
         // --- Active header ---
         if let a = snap.active {
             let stale = snap.activeIsStale ? "  (stale)" : ""

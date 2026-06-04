@@ -24,6 +24,7 @@ public func printSnapshot() {
     let coord = RefreshCoordinator()
     let s = coord.snapshotOnce()
     print("=== Agent Resource Counter — snapshot ===")
+    print("statusline     : " + StatusLineRenderer.plain(s))
     if let a = s.active {
         print("active project : \(a.projectName)\(s.activeIsStale ? " (stale)" : "")  [\(s.activeCount) recently active]")
         print("model / ctx / $ : \(a.modelShort)  \(Int(a.contextUsedPercent.rounded()))%  $\(String(format: "%.2f", a.sessionCostUsd))")
