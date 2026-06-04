@@ -5,15 +5,18 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="AgentResourceCounter"
-APP_DEST="$HOME/Applications/$APP_NAME.app"
 LA_LABEL="com.user.agentresourcecounter"
 LA_DEST="$HOME/Library/LaunchAgents/$LA_LABEL.plist"
+
+# Prefer the system /Applications (where users look); fall back to ~/Applications
+# if it is not writable.
+if [ -w /Applications ]; then APP_DIR="/Applications"; else APP_DIR="$HOME/Applications"; mkdir -p "$APP_DIR"; fi
+APP_DEST="$APP_DIR/$APP_NAME.app"
 
 echo "→ building app"
 bash "$ROOT/scripts/build-app.sh"
 
 echo "→ installing app to $APP_DEST"
-mkdir -p "$HOME/Applications"
 rm -rf "$APP_DEST"
 cp -R "$ROOT/dist/$APP_NAME.app" "$APP_DEST"
 
