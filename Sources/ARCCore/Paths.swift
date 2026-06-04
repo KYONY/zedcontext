@@ -30,4 +30,8 @@ enum Paths {
     static let tavilyLog       = claude.appendingPathComponent("logs/tavily.jsonl")
     static let costHistory     = claude.appendingPathComponent("cost-history.csv")
     static let sessionCostCurrent = claude.appendingPathComponent(".session-cost-current")
+
+    /// Zed's workspace DB — maps a Claude Code session to the Zed Agent Panel
+    /// (sidebar_threads.session_id where agent_id = 'claude-acp'). Read-only.
+    static let zedDB = home.appendingPathComponent("Library/Application Support/Zed/db/0-stable/db.sqlite")
 }

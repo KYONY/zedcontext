@@ -26,11 +26,21 @@ public func printSnapshot() {
     print("=== Agent Resource Counter — snapshot ===")
     print("statusline     : " + StatusLineRenderer.plain(s))
     if let a = s.active {
-        print("active project : \(a.projectName)\(s.activeIsStale ? " (stale)" : "")  [\(s.activeCount) recently active]")
+        print("active project : \(a.projectName)  [\(s.activeSource.label)]\(s.activeIsStale ? " (stale)" : "")  [\(s.activeCount) recently active]")
         print("model / ctx / $ : \(a.modelShort)  \(Int(a.contextUsedPercent.rounded()))%  $\(String(format: "%.2f", a.sessionCostUsd))")
         print("session id      : \(a.sessionId ?? "-")")
     } else {
         print("active project : <none recently active>")
+    }
+    if !s.candidates.isEmpty {
+        print("agents         :")
+        for c in s.candidates.prefix(10) {
+            print(String(format: "  %@ %-10@ %-22@ %3d%% $%.2f%@",
+                         c.isActive ? "●" : " ", c.source.label as NSString,
+                         c.state.projectName as NSString,
+                         Int(c.state.contextUsedPercent.rounded()), c.state.sessionCostUsd,
+                         c.estimated ? " ~est" : ""))
+        }
     }
     print("quotas         : " + (s.quotas.isEmpty ? "<none>" :
         s.quotas.map { "\($0.label):\(Int($0.remainingPct))%\($0.detail.map { " (\($0))" } ?? "")\($0.stale ? "~" : "")" }.joined(separator: "  ")))

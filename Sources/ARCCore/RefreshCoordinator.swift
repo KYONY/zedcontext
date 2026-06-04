@@ -4,7 +4,7 @@ import Foundation
 /// All readers are mtime-cached, so an idle app does not re-parse unchanged
 /// MB-scale logs (SC6). Never throws — corrupt inputs degrade to defaults (SC5).
 final class RefreshCoordinator {
-    private let resolver = ActiveSessionResolver()
+    private let resolver = SessionDiscovery()
     private let quotaReader = QuotaReader()
     private let spendReader = SpendReader()
     private let projectBuilder = ProjectListBuilder()
@@ -42,13 +42,20 @@ final class RefreshCoordinator {
     func snapshotOnce() -> Snapshot {
         var snap = Snapshot()
         let active = resolver.resolve()
-        snap.active = active.state
+        snap.active = active.active
+        snap.activeSource = active.activeSource
         snap.activeIsStale = active.isStale
         snap.activeCount = active.activeCount
+        snap.candidates = active.candidates
         snap.quotas = quotaReader.segments()
-        snap.rateLimits = Self.rateLimits(from: active.state)
-        snap.spend = spendReader.spend(currentSession: active.state)
-        snap.projects = projectBuilder.projects(active: active.state)
+        // Rate limits are account-wide: if the active session lacks them (Zed/ACP),
+        // fall back to the freshest session that has them so they still show.
+        let rlState = active.active?.rateLimits != nil
+            ? active.active
+            : active.candidates.first(where: { $0.state.rateLimits != nil })?.state
+        snap.rateLimits = Self.rateLimits(from: rlState)
+        snap.spend = spendReader.spend(currentSession: active.active)
+        snap.projects = projectBuilder.projects(active: active.active)
         return snap
     }
 

@@ -79,6 +79,28 @@ public func runSelfTests() -> Int {
     } else { check(false, "no 5h window") }
     check(RefreshCoordinator.rateLimits(from: StatuslineState()).isEmpty, "no rate_limits → empty")
 
+    // TranscriptReader: dedup by requestId, window inference, last-message context.
+    do {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("arc-\(UInt32.random(in: 0...999999)).jsonl")
+        let lines = [
+            #"{"type":"assistant","requestId":"r1","cwd":"/tmp/foo/myproj","message":{"model":"claude-opus-4-8","usage":{"input_tokens":1000,"output_tokens":500,"cache_creation_input_tokens":0,"cache_read_input_tokens":250000}}}"#,
+            #"{"type":"assistant","requestId":"r2","message":{"model":"claude-opus-4-8","usage":{"input_tokens":100,"output_tokens":200,"cache_creation_input_tokens":5000,"cache_read_input_tokens":300000}}}"#,
+            // duplicate requestId r1 → excluded from cost; it is the LAST msg → drives context.
+            #"{"type":"assistant","requestId":"r1","message":{"model":"claude-opus-4-8","usage":{"input_tokens":50000,"output_tokens":10,"cache_creation_input_tokens":0,"cache_read_input_tokens":100000}}}"#,
+        ].joined(separator: "\n")
+        try? lines.write(to: tmp, atomically: true, encoding: .utf8)
+        if let st = TranscriptReader().state(forTranscript: tmp) {
+            eq(st.projectName, "myproj", "transcript projectName from cwd")
+            // cost = r1(0.1425) + r2(0.18675); duplicate r1 skipped.
+            close(st.sessionCostUsd, 0.32925, "transcript cost (dedup by requestId)")
+            // last msg ctx = 50000 + 100000 = 150000 → 200k window → 75%
+            eq(st.contextWindow?.contextWindowSize, 200_000, "window inferred 200k")
+            close(st.contextUsedPercent, 75, "transcript context %")
+            check(st.rateLimits == nil, "transcript has no rate limits")
+        } else { check(false, "TranscriptReader returned nil") }
+        try? FileManager.default.removeItem(at: tmp)
+    }
+
     print("\n\(passed) passed, \(failures) failed")
     return failures
 }

@@ -63,13 +63,43 @@ struct ProjectRow {
     let isActive: Bool
 }
 
+/// Where an agent session comes from.
+enum AgentSource {
+    case cli         // Claude Code CLI — full live data via statusline tee
+    case zed         // Zed Agent Panel (claude-acp) — recomputed from transcript
+    case transcript  // any other Claude Code session without a statusline tee
+
+    var label: String {
+        switch self {
+        case .cli: return "CLI"
+        case .zed: return "Zed"
+        case .transcript: return "transcript"
+        }
+    }
+}
+
+/// One selectable agent session (CLI state file or a transcript-derived session).
+struct SessionCandidate {
+    let sessionId: String
+    let source: AgentSource
+    let state: StatuslineState   // real (CLI) or synthesized (Zed/transcript)
+    let mtime: Date
+    var title: String?           // e.g. Zed thread title
+    var isActive: Bool = false
+    /// True when this session's live values are estimated (transcript recompute),
+    /// not taken verbatim from the statusline stdin.
+    var estimated: Bool { source != .cli }
+}
+
 /// Full snapshot rendered each refresh tick.
 struct Snapshot {
     var active: StatuslineState?        // nil → no recently-active session
+    var activeSource: AgentSource = .cli
     var activeIsStale: Bool = false     // newest state file older than freshness threshold
     var activeCount: Int = 0            // number of recently-active sessions
     var quotas: [QuotaSegment] = []
     var rateLimits: [RateLimitWindow] = []
     var spend = Spend()
     var projects: [ProjectRow] = []
+    var candidates: [SessionCandidate] = []   // selectable sessions for the dropdown
 }

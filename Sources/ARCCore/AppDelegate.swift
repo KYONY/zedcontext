@@ -30,7 +30,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func render(_ snap: Snapshot) {
         latest = snap
-        statusItem.button?.attributedTitle = BarRenderer.title(for: snap)
+        guard let button = statusItem.button else { return }
+        button.attributedTitle = BarRenderer.title(for: snap)
+        // Small leading icon when the active session is the Zed agent.
+        if snap.active != nil, snap.activeSource == .zed {
+            button.image = BarRenderer.zedIcon()
+            button.imagePosition = .imageLeading
+        } else {
+            button.image = nil
+        }
         // Rebuild the menu so it reflects the latest snapshot when opened.
         statusItem.menu = menuBuilder.build(snap)
     }

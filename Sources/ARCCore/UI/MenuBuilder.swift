@@ -27,7 +27,8 @@ final class MenuBuilder {
         if let a = snap.active {
             let stale = snap.activeIsStale ? "  (stale)" : ""
             let count = snap.activeCount > 1 ? "  ⚡\(snap.activeCount) active" : ""
-            menu.addItem(header("\(a.projectName)\(stale)\(count)"))
+            let src = "  [\(snap.activeSource.label)\(snap.activeSource == .cli ? "" : ", est.")]"
+            menu.addItem(header("\(a.projectName)\(src)\(stale)\(count)"))
             menu.addItem(info("\(a.modelShort)  ·  \(Int(a.contextUsedPercent.rounded()))% ctx  ·  $\(String(format: "%.2f", a.sessionCostUsd))"))
             if let sid = a.sessionId {
                 menu.addItem(info("session \(sid.prefix(8))"))
@@ -36,6 +37,23 @@ final class MenuBuilder {
             menu.addItem(header("No active session"))
         }
         menu.addItem(.separator())
+
+        // --- Agents / sources (selectable) ---
+        if snap.candidates.count > 1 || snap.candidates.contains(where: { $0.source != .cli }) {
+            menu.addItem(sectionLabel("Agents (click to pin)"))
+            for c in snap.candidates.prefix(10) {
+                let mark = c.isActive ? "● " : "   "
+                let pct = Int(c.state.contextUsedPercent.rounded())
+                let cost = String(format: "$%.2f", c.state.sessionCostUsd)
+                let title = "\(mark)\(c.source.label): \(c.state.projectName)  \(pct)% \(cost)\(c.estimated ? " ~" : "")"
+                let item = NSMenuItem(title: title, action: #selector(Target.pin), keyEquivalent: "")
+                item.target = target
+                item.representedObject = c.isActive && pinnedSessionId == c.sessionId ? nil : c.sessionId
+                item.state = (pinnedSessionId == c.sessionId) ? .on : .off
+                menu.addItem(item)
+            }
+            menu.addItem(.separator())
+        }
 
         // --- Quota row (GQ/CB/MI/G/Tv) ---
         if !snap.quotas.isEmpty {
@@ -86,13 +104,11 @@ final class MenuBuilder {
         }
 
         // --- Actions ---
-        if let a = snap.active, let sid = a.sessionId {
-            let pinned = (pinnedSessionId == sid)
-            let pin = NSMenuItem(title: pinned ? "Unpin active project" : "Pin active project",
-                                 action: #selector(Target.pin), keyEquivalent: "")
-            pin.target = target
-            pin.representedObject = pinned ? nil : sid
-            menu.addItem(pin)
+        if pinnedSessionId != nil {
+            let unpin = NSMenuItem(title: "Unpin (auto-follow active)", action: #selector(Target.pin), keyEquivalent: "")
+            unpin.target = target
+            unpin.representedObject = nil   // nil → clears the pin
+            menu.addItem(unpin)
         }
         let refresh = NSMenuItem(title: "Refresh now", action: #selector(Target.refresh), keyEquivalent: "r")
         refresh.target = target
