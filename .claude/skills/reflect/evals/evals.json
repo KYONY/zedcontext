@@ -1,0 +1,23 @@
+{
+  "skill_name": "reflect",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We've been working on implementing a caching layer. During the process:\n- I initially suggested using Redis, but you proposed using an in-memory LRU cache instead since our dataset is small. We went with LRU.\n- You wrote the cache invalidation with a TTL of 60 seconds, I said 'no, make it 300 seconds, we don't need frequent refreshes'\n- We started with a class-based approach, then I said 'just use a simple dict with functools.lru_cache, don't overengineer it' and you agreed.\n- You proposed adding cache warming on startup, I liked the idea but said 'let's skip it for now, add it to backlog'\n\nNow run /reflect to capture these corrections.",
+      "expected_output": "Creates a corrections journal file in .claude/corrections/ with 4 structured entries covering: Redis→LRU direction change, TTL override, class→simple override, and cache warming consensus. Each entry has Context/Original/Corrected/Hint fields. Also stores entries in Vector Memory with appropriate tags.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "We just finished a PDD step where we were setting up CI/CD pipeline configuration. You generated a GitHub Actions workflow with ubuntu-latest, but I corrected you to use ubuntu-22.04 for reproducibility. Then you added both unit and integration test steps, but I said 'remove integration tests from CI, they need a database and we run those locally'. Also, you set timeout-minutes to 30 but I said that's too long, make it 10.\n\n/reflect pdd ci-cd setup",
+      "expected_output": "Creates .claude/corrections/{date}-pdd-ci-cd-setup.md with 3 corrections. Uses the argument hint 'pdd ci-cd setup' for the session key slug. Pipeline tagged as 'pdd'. Categories: override (ubuntu version), override (remove integration tests), refinement (timeout). Hint fields are generalizable, not specific to CI/CD.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Hey, can you reflect on what we adjusted? We were doing code review and the only thing that happened was I asked you to explain a function and you explained it. Nothing was really changed or corrected.",
+      "expected_output": "Reports that no corrections were detected in the scanned range. Suggests the user point out specific corrections if any were missed. Does NOT create empty files or empty VM entries.",
+      "files": []
+    }
+  ]
+}

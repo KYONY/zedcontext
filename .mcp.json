@@ -1,0 +1,126 @@
+{
+  "mcpServers": {
+    "serena": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/oraios/serena",
+        "serena",
+        "start-mcp-server",
+        "--context",
+        "claude-code",
+        "--project",
+        "/Volumes/RnD/RnD/Development/macOS/agent_resource_counter",
+        "--enable-web-dashboard",
+        "false"
+      ]
+    },
+    "vector-memory": {
+      "command": "vector-memory-mcp",
+      "args": [],
+      "env": {
+        "VM_DECAY_ENABLED": "true",
+        "VM_MMR_ENABLED": "true",
+        "VM_BM25_ENABLED": "true",
+        "VM_FUSION_METHOD": "rrf",
+        "GEMINI_API_KEY": "${GEMINI_API_KEY}"
+      }
+    },
+    "memory": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-memory"
+      ],
+      "env": {
+        "MEMORY_FILE_PATH": "/Users/env/.claude/kg/agent-resource-counter.json"
+      }
+    },
+    "sequential-thinking": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-sequential-thinking"
+      ]
+    },
+    "gemini": {
+      "command": "node",
+      "args": [
+        "/Users/env/claude_toolkit/mcp-servers/gemini/dist/index.js"
+      ],
+      "env": {
+        "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+        "PROJECT_NAME": "agent_resource_counter"
+      }
+    },
+    "groq": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/Users/env/claude_toolkit/mcp-servers/groq",
+        "groq-mcp"
+      ],
+      "env": {
+        "GROQ_API_KEY": "${GROQ_API_KEY}",
+        "PROJECT_NAME": "agent_resource_counter"
+      }
+    },
+    "cerebras": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/Users/env/claude_toolkit/mcp-servers/cerebras",
+        "cerebras-mcp"
+      ],
+      "env": {
+        "CEREBRAS_API_KEY": "${CEREBRAS_API_KEY}",
+        "PROJECT_NAME": "agent_resource_counter"
+      }
+    },
+    "mistral": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/Users/env/claude_toolkit/mcp-servers/mistral",
+        "mistral-mcp"
+      ],
+      "env": {
+        "MISTRAL_API_KEY": "${MISTRAL_API_KEY}",
+        "PROJECT_NAME": "agent_resource_counter"
+      }
+    },
+    "tavily": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "tavily-mcp@latest"
+      ],
+      "env": {
+        "TAVILY_API_KEY": "${TAVILY_API_KEY}"
+      }
+    },
+    "context7": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@upstash/context7-mcp"
+      ]
+    },
+    "github_models": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/Users/env/claude_toolkit/mcp-servers/github-models",
+        "github-models-mcp"
+      ],
+      "env": {
+        "GITHUB_MODELS_API_KEY": "${GITHUB_MODELS_API_KEY}",
+        "PROJECT_NAME": "agent_resource_counter"
+      }
+    }
+  }
+}

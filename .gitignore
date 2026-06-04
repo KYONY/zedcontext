@@ -1,0 +1,24 @@
+# OSDD planning artifacts (never committed)
+.claude/osdd/
+.claude/plans/
+
+# Toolkit / local state
+.serena/
+.vector_memory/
+memory/
+.claude-memory.json
+.claude/settings.local.json
+.claude/toolkit.lock
+
+# Swift / SwiftPM
+.build/
+.swiftpm/
+*.xcodeproj
+DerivedData/
+
+# Built app bundle
+*.app/
+dist/
+
+# macOS
+.DS_Store

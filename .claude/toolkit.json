@@ -1,0 +1,22 @@
+{
+  "source": "/Users/env/claude_toolkit",
+  "version": "1.0.0",
+  "bundles": [],
+  "skills": ["own/*","practices/*","external/planning-with-files","global/factcheck"],
+  "agents": [],
+  "rules": [],
+  "mcp": [
+    "serena",
+    "vector-memory",
+    "memory-kg",
+    "sequential-thinking",
+    "gemini",
+    "groq",
+    "cerebras",
+    "mistral",
+    "tavily",
+    "context7",
+    "github_models"
+  ],
+  "vars": {}
+}
