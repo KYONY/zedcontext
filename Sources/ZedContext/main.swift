@@ -1,0 +1,3 @@
+import ARCCore
+
+runApp()

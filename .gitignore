@@ -22,3 +22,6 @@ dist/
 
 # macOS
 .DS_Store
+
+# icon build intermediates (the .icns is committed)
+assets/*.iconset/
