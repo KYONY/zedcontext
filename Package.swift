@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "AgentResourceCounter",
+    name: "ZedContext",
     platforms: [.macOS(.v13)],
     targets: [
         // All logic lives in a library so it can be imported by both the app and
@@ -12,9 +12,9 @@ let package = Package(
 
         // Thin executable: just boots the AppKit app from ARCCore.
         .executableTarget(
-            name: "AgentResourceCounter",
+            name: "ZedContext",
             dependencies: ["ARCCore"],
-            path: "Sources/AgentResourceCounter"
+            path: "Sources/ZedContext"
         ),
 
         // XCTest/swift-testing require full Xcode; this CLT-compatible runner does not.

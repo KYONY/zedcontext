@@ -1,9 +1,11 @@
 #!/usr/bin/env swift
 import AppKit
 
-// Generates AppIcon.iconset (all macOS sizes) by drawing a gauge/meter icon with
+// Generates AppIcon.iconset (all macOS sizes) by drawing a context-gauge icon with
 // CoreGraphics — no external SVG tooling. Theme matches the app (Tokyo Night +
-// green/yellow/red traffic-light gauge). Run: swift scripts/make-icon.swift <outdir>
+// green/yellow/red gauge representing context-window fill). The menu-bar glyph is
+// a monochrome version drawn at runtime (BarRenderer.contextGauge).
+// Run: swift scripts/make-icon.swift <outdir>
 
 func color(_ r: Int, _ g: Int, _ b: Int) -> NSColor {
     NSColor(srgbRed: CGFloat(r)/255, green: CGFloat(g)/255, blue: CGFloat(b)/255, alpha: 1)
@@ -38,42 +40,36 @@ func drawIcon(size S: CGFloat) -> NSBitmapImageRep {
     ctx.drawLinearGradient(grad, start: CGPoint(x: 0, y: S), end: CGPoint(x: 0, y: 0), options: [])
     ctx.restoreGState()
 
-    // --- Gauge ---
-    let cx = S * 0.5, cy = S * 0.42
+    // --- Context gauge (speedometer): opens at the bottom, sweeps over the top ---
+    let cx = S * 0.5, cy = S * 0.46
     let gr = S * 0.30
-    let lw = S * 0.085
+    let lw = S * 0.10
     ctx.setLineCap(.round)
     ctx.setLineWidth(lw)
+    let startDeg: CGFloat = 215      // lower-left
+    let sweepDeg: CGFloat = 250      // total arc
     func arc(_ from: CGFloat, _ to: CGFloat, _ c: NSColor) {
         ctx.setStrokeColor(c.cgColor)
         ctx.addArc(center: CGPoint(x: cx, y: cy), radius: gr,
                    startAngle: from * .pi/180, endAngle: to * .pi/180, clockwise: true)
         ctx.strokePath()
     }
-    // Upper semicircle, left→right: green, yellow, red.
-    arc(180, 120, green)
-    arc(120, 60, yellow)
-    arc(60, 0, red)
+    // green (low fill) → yellow → red (context nearly full), thirds of the sweep.
+    arc(startDeg, startDeg - sweepDeg/3, green)
+    arc(startDeg - sweepDeg/3, startDeg - 2*sweepDeg/3, yellow)
+    arc(startDeg - 2*sweepDeg/3, startDeg - sweepDeg, red)
 
-    // --- Needle (points into the green zone, ~145°) ---
-    let ang = CGFloat(145) * .pi/180
-    let tip = CGPoint(x: cx + cos(ang) * gr * 0.86, y: cy + sin(ang) * gr * 0.86)
+    // --- Needle (points into the green/low zone, ~60% of the way is full) ---
+    let needleFrac: CGFloat = 0.62
+    let ang = (startDeg - sweepDeg * needleFrac) * .pi/180
+    let tip = CGPoint(x: cx + cos(ang) * gr * 0.84, y: cy + sin(ang) * gr * 0.84)
     ctx.setStrokeColor(light.cgColor)
-    ctx.setLineWidth(S * 0.035)
+    ctx.setLineCap(.round)
+    ctx.setLineWidth(S * 0.045)
     ctx.move(to: CGPoint(x: cx, y: cy)); ctx.addLine(to: tip); ctx.strokePath()
     // Hub
     ctx.setFillColor(light.cgColor)
-    ctx.fillEllipse(in: CGRect(x: cx - S*0.045, y: cy - S*0.045, width: S*0.09, height: S*0.09))
-
-    // --- "$" mark below the gauge (resource cost) ---
-    let dollar = "$" as NSString
-    let fs = S * 0.22
-    let attrs: [NSAttributedString.Key: Any] = [
-        .font: NSFont.systemFont(ofSize: fs, weight: .bold),
-        .foregroundColor: light,
-    ]
-    let sz = dollar.size(withAttributes: attrs)
-    dollar.draw(at: CGPoint(x: cx - sz.width/2, y: S*0.16), withAttributes: attrs)
+    ctx.fillEllipse(in: CGRect(x: cx - S*0.055, y: cy - S*0.055, width: S*0.11, height: S*0.11))
 
     NSGraphicsContext.restoreGraphicsState()
     return rep

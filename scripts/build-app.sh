@@ -1,11 +1,11 @@
 #!/bin/bash
-# Build AgentResourceCounter.app (release) into dist/ from the SwiftPM executable.
+# Build ZedContext.app (release) into dist/ from the SwiftPM executable.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-APP_NAME="AgentResourceCounter"
+APP_NAME="ZedContext"
 DIST="$ROOT/dist"
 APP="$DIST/$APP_NAME.app"
 

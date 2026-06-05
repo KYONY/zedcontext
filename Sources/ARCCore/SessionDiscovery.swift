@@ -1,11 +1,17 @@
 import Foundation
 
-/// Discovers all candidate agent sessions and resolves the active one.
-/// Two sources:
-///  - CLI state files (~/.claude/.statusline-state/*.json) — full live data.
-///  - Transcripts (~/.claude/projects/*/*.jsonl) without a state file — Zed
-///    (claude-acp) and other ACP agents, recomputed via TranscriptReader.
-/// Active = pinned session, else freshest mtime (debounced to avoid flicker).
+/// Discovers the active Zed Agent Panel thread (claude-acp) and the list of
+/// recent Zed threads to choose from.
+///
+/// The ONLY monitored source is Zed: threads recorded in Zed's workspace DB
+/// (`sidebar_threads.agent_id = 'claude-acp'`), with context %/cost recomputed
+/// from each thread's Claude Code transcript via TranscriptReader.
+///
+/// CLI statusline state files are still read, but ONLY to surface the
+/// account-wide Claude 5h/7d rate limits in the dropdown (Zed transcripts don't
+/// carry them) — those CLI sessions are never shown as selectable threads.
+///
+/// Active = pinned thread, else freshest mtime (debounced to avoid flicker).
 final class SessionDiscovery {
     var freshnessThreshold: TimeInterval = 60
     var debounceTicks = 2
@@ -26,32 +32,29 @@ final class SessionDiscovery {
         let isStale: Bool
         let activeCount: Int
         let candidates: [SessionCandidate]
+        /// Freshest CLI statusline state that carries Claude rate limits — used only
+        /// to show account-wide 5h/7d limits in the dropdown (Zed threads lack them).
+        let rateLimitState: StatuslineState?
     }
 
     func resolve() -> Result {
         let now = Date().timeIntervalSince1970
         var byId: [String: SessionCandidate] = [:]
 
-        // --- CLI sessions (state files) — authoritative live data ---
-        for url in stateFiles() {
-            guard let mtime = url.mtime,
-                  let data = try? Data(contentsOf: url),
-                  let st = StatuslineState.decode(from: data),
-                  let sid = st.sessionId else { continue }
-            byId[sid] = SessionCandidate(sessionId: sid, source: .cli, state: st, mtime: mtime)
+        // --- Zed Agent Panel threads (claude-acp) — the ONLY monitored source ---
+        let zedSessions = zed.zedSessions()
+        if !zedSessions.isEmpty {
+            for url in recentTranscripts(now: now) {
+                let sid = url.deletingPathExtension().lastPathComponent
+                guard let title = zedSessions[sid] else { continue }   // Zed-only
+                guard let st = transcripts.state(forTranscript: url), let mtime = url.mtime else { continue }
+                byId[sid] = SessionCandidate(sessionId: sid, source: .zed, state: st,
+                                             mtime: mtime, title: title)
+            }
         }
 
-        // --- Transcript sessions (Zed/ACP) without a state file ---
-        let zedSessions = zed.zedSessions()
-        let recent = recentTranscripts(now: now)
-        for url in recent {
-            let sid = url.deletingPathExtension().lastPathComponent
-            if byId[sid] != nil { continue }   // CLI state already covers it
-            guard let st = transcripts.state(forTranscript: url), let mtime = url.mtime else { continue }
-            let source: AgentSource = zedSessions[sid] != nil ? .zed : .transcript
-            byId[sid] = SessionCandidate(sessionId: sid, source: source, state: st,
-                                         mtime: mtime, title: zedSessions[sid])
-        }
+        // --- CLI state files: read ONLY for account-wide rate limits (not listed) ---
+        let rateLimitState = freshestRateLimitState()
 
         var candidates = Array(byId.values).sorted { $0.mtime > $1.mtime }
         let activeCount = candidates.filter { now - $0.mtime.timeIntervalSince1970 < freshnessThreshold }.count
@@ -72,11 +75,26 @@ final class SessionDiscovery {
         }
 
         guard let ch = chosen else {
-            return Result(active: nil, activeSource: .cli, isStale: true, activeCount: 0, candidates: candidates)
+            return Result(active: nil, activeSource: .zed, isStale: true, activeCount: 0,
+                          candidates: candidates, rateLimitState: rateLimitState)
         }
         let age = now - ch.mtime.timeIntervalSince1970
         return Result(active: ch.state, activeSource: ch.source,
-                      isStale: age >= freshnessThreshold, activeCount: activeCount, candidates: candidates)
+                      isStale: age >= freshnessThreshold, activeCount: activeCount,
+                      candidates: candidates, rateLimitState: rateLimitState)
+    }
+
+    /// Newest CLI statusline state file that actually carries rate-limit data.
+    private func freshestRateLimitState() -> StatuslineState? {
+        var best: (Date, StatuslineState)?
+        for url in stateFiles() {
+            guard let mtime = url.mtime,
+                  let data = try? Data(contentsOf: url),
+                  let st = StatuslineState.decode(from: data),
+                  st.rateLimits != nil else { continue }
+            if best == nil || mtime > best!.0 { best = (mtime, st) }
+        }
+        return best?.1
     }
 
     // MARK: internals

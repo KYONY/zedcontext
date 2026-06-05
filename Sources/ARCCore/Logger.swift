@@ -3,7 +3,7 @@ import os
 
 /// Thin os_log wrapper. Warnings on parse failure / unknown schema never crash (SC5).
 enum Log {
-    private static let logger = os.Logger(subsystem: "com.user.agentresourcecounter", category: "app")
+    private static let logger = os.Logger(subsystem: "com.zedcontext.app", category: "app")
 
     static func info(_ msg: String)  { logger.info("\(msg, privacy: .public)") }
     static func warn(_ msg: String)  { logger.warning("\(msg, privacy: .public)") }

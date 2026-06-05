@@ -8,13 +8,42 @@ final class MenuBuilder {
     var onPin: ((String?) -> Void)?
     var onOpenClaude: (() -> Void)?
     var onQuit: (() -> Void)?
+    var onToggleBarText: (() -> Void)?
+    var onToggleSegment: ((StatusLineRenderer.Segments) -> Void)?
+
+    /// Mirror the AppDelegate preferences so checkmarks render correctly.
+    var showBarText = false
+    var barSegments: StatusLineRenderer.Segments = []
 
     private var pinnedSessionId: String?
 
     func setPinned(_ id: String?) { pinnedSessionId = id }
 
+    /// Segments offered as bar toggles, in display order.
+    private static let barSegmentItems: [(StatusLineRenderer.Segments, String)] = [
+        (.context,    "Context %"),
+        (.modelCost,  "Model + cost"),
+        (.rateLimits, "Claude rate limit (5h/7d)"),
+        (.quotas,     "API quotas (Groq/Cerebras/Mistral/Gemini/Tavily/GitHub)"),
+    ]
+
     func build(_ snap: Snapshot) -> NSMenu {
         let menu = NSMenu()
+
+        // --- Menu-bar display controls (top of the menu) ---
+        let barText = NSMenuItem()
+        let toggleView = SwitchMenuItemView(title: "Show in menu bar", isOn: showBarText)
+        toggleView.onChange = { [weak self] _ in self?.onToggleBarText?() }
+        barText.view = toggleView
+        menu.addItem(barText)
+        for (seg, label) in Self.barSegmentItems {
+            let item = NSMenuItem(title: "    \(label)", action: #selector(Target.toggleSegment), keyEquivalent: "")
+            item.target = target
+            item.tag = seg.rawValue
+            item.state = barSegments.contains(seg) ? .on : .off
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
 
         // --- Full status line (exact mirror of the terminal) ---
         let lineItem = NSMenuItem(title: "statusline", action: nil, keyEquivalent: "")
@@ -23,29 +52,31 @@ final class MenuBuilder {
         menu.addItem(lineItem)
         menu.addItem(.separator())
 
-        // --- Active header ---
+        // --- Active header (the live Zed thread) ---
         if let a = snap.active {
+            let title = snap.candidates.first(where: { $0.isActive })?.title
+            let name = (title?.isEmpty == false ? title! : a.projectName)
             let stale = snap.activeIsStale ? "  (stale)" : ""
             let count = snap.activeCount > 1 ? "  ⚡\(snap.activeCount) active" : ""
-            let src = "  [\(snap.activeSource.label)\(snap.activeSource == .cli ? "" : ", est.")]"
-            menu.addItem(header("\(a.projectName)\(src)\(stale)\(count)"))
+            menu.addItem(header("\(name)\(stale)\(count)"))
             menu.addItem(info("\(a.modelShort)  ·  \(Int(a.contextUsedPercent.rounded()))% ctx  ·  $\(String(format: "%.2f", a.sessionCostUsd))"))
             if let sid = a.sessionId {
                 menu.addItem(info("session \(sid.prefix(8))"))
             }
         } else {
-            menu.addItem(header("No active session"))
+            menu.addItem(header("No active Zed thread"))
         }
         menu.addItem(.separator())
 
-        // --- Agents / sources (selectable) ---
-        if snap.candidates.count > 1 || snap.candidates.contains(where: { $0.source != .cli }) {
-            menu.addItem(sectionLabel("Agents (click to pin)"))
+        // --- Zed threads (selectable; pin to follow a specific one) ---
+        if snap.candidates.count > 1 {
+            menu.addItem(sectionLabel("Zed threads (click to pin)"))
             for c in snap.candidates.prefix(10) {
                 let mark = c.isActive ? "● " : "   "
                 let pct = Int(c.state.contextUsedPercent.rounded())
                 let cost = String(format: "$%.2f", c.state.sessionCostUsd)
-                let title = "\(mark)\(c.source.label): \(c.state.projectName)  \(pct)% \(cost)\(c.estimated ? " ~" : "")"
+                let name = (c.title?.isEmpty == false ? c.title! : c.state.projectName)
+                let title = "\(mark)\(name)  \(pct)% \(cost)"
                 let item = NSMenuItem(title: title, action: #selector(Target.pin), keyEquivalent: "")
                 item.target = target
                 item.representedObject = c.isActive && pinnedSessionId == c.sessionId ? nil : c.sessionId
@@ -164,6 +195,46 @@ final class MenuBuilder {
         @objc func refresh() { owner?.onRefresh?() }
         @objc func openClaude() { owner?.onOpenClaude?() }
         @objc func quit() { owner?.onQuit?() }
+        @objc func toggleBarText() { owner?.onToggleBarText?() }
+        @objc func toggleSegment(_ sender: NSMenuItem) {
+            owner?.onToggleSegment?(StatusLineRenderer.Segments(rawValue: sender.tag))
+        }
         @objc func pin(_ sender: NSMenuItem) { owner?.onPin?(sender.representedObject as? String) }
     }
+}
+
+/// A menu-item view with a leading label and a trailing `NSSwitch`, so the
+/// "Show in menu bar" control reads as a real toggle instead of a checkmark.
+/// The menu stays open on flip so the segment sub-items can be adjusted too.
+final class SwitchMenuItemView: NSView {
+    private let toggle = NSSwitch()
+    var onChange: ((Bool) -> Void)?
+
+    init(title: String, isOn: Bool) {
+        super.init(frame: NSRect(x: 0, y: 0, width: 280, height: 30))
+        autoresizingMask = [.width]   // let NSMenu stretch us to its content width
+
+        let label = NSTextField(labelWithString: title)
+        label.font = .systemFont(ofSize: 13)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        toggle.state = isOn ? .on : .off
+        toggle.target = self
+        toggle.action = #selector(flip)
+        toggle.translatesAutoresizingMaskIntoConstraints = false
+
+        addSubview(label)
+        addSubview(toggle)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
+            label.centerYAnchor.constraint(equalTo: centerYAnchor),
+            // Switch sits right after the label, not pinned to the far right.
+            toggle.leadingAnchor.constraint(equalTo: label.trailingAnchor, constant: 8),
+            toggle.centerYAnchor.constraint(equalTo: centerYAnchor),
+            toggle.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -14),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    @objc private func flip() { onChange?(toggle.state == .on) }
 }

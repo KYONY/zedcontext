@@ -23,7 +23,7 @@ private var delegateKey: UInt8 = 0
 public func printSnapshot() {
     let coord = RefreshCoordinator()
     let s = coord.snapshotOnce()
-    print("=== Agent Resource Counter — snapshot ===")
+    print("=== ZedContext — snapshot ===")
     print("statusline     : " + StatusLineRenderer.plain(s))
     if let a = s.active {
         print("active project : \(a.projectName)  [\(s.activeSource.label)]\(s.activeIsStale ? " (stale)" : "")  [\(s.activeCount) recently active]")

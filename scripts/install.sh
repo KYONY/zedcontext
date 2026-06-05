@@ -4,8 +4,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP_NAME="AgentResourceCounter"
-LA_LABEL="com.user.agentresourcecounter"
+APP_NAME="ZedContext"
+LA_LABEL="com.zedcontext.app"
 LA_DEST="$HOME/Library/LaunchAgents/$LA_LABEL.plist"
 
 # Prefer the system /Applications (where users look); fall back to ~/Applications

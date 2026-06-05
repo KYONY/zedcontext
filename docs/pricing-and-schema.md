@@ -7,7 +7,7 @@ This is acceptable for a personal LaunchAgent menu-bar utility; it is not intend
 the App Store. No network access is made.
 
 ## Pricing table coupling (KNOWN)
-`Sources/AgentResourceCounter/Support.swift` (`Pricing`) hardcodes per-1M-token USD prices,
+`Sources/ARCCore/Support.swift` (`Pricing`) hardcodes per-1M-token USD prices,
 **mirrored from `~/.claude/statusline-command.sh`**:
 
 | Model  | input | output | cache write | cache read |

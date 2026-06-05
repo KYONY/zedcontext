@@ -48,12 +48,9 @@ final class RefreshCoordinator {
         snap.activeCount = active.activeCount
         snap.candidates = active.candidates
         snap.quotas = quotaReader.segments()
-        // Rate limits are account-wide: if the active session lacks them (Zed/ACP),
-        // fall back to the freshest session that has them so they still show.
-        let rlState = active.active?.rateLimits != nil
-            ? active.active
-            : active.candidates.first(where: { $0.state.rateLimits != nil })?.state
-        snap.rateLimits = Self.rateLimits(from: rlState)
+        // Rate limits are account-wide: Zed threads don't carry them, so use the
+        // freshest CLI statusline state that does (resolved by SessionDiscovery).
+        snap.rateLimits = Self.rateLimits(from: active.rateLimitState)
         snap.spend = spendReader.spend(currentSession: active.active)
         snap.projects = projectBuilder.projects(active: active.active)
         return snap

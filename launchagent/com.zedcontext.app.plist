@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.user.agentresourcecounter</string>
+    <string>com.zedcontext.app</string>
     <key>ProgramArguments</key>
     <array>
         <!-- __APP_PATH__ is replaced by install.sh with the absolute .app binary path. -->
